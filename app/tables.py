@@ -76,6 +76,7 @@ class BusyTime(Base):
 
 
 def connect(url: str) -> Engine:
+    url = url.strip().removeprefix("psql").strip(" '\"")  # Neon also offers the address as a whole psql command
     if not url.startswith("sqlite"):
         # Online the host's own pooler keeps the connections, so the app opens a fresh one for each request.
         url = url.replace("postgres://", "postgresql://", 1).replace("postgresql://", "postgresql+psycopg://", 1)

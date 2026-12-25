@@ -15,6 +15,7 @@ __pycache__/
 film/
 video/shots/
 deploy/half-past-dental.zip
+deploy/upload/
 art/*.webp
 
 # Only on my laptop: old drafts and sales material

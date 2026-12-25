@@ -73,7 +73,7 @@ Limits: 30 messages for one visitor, 300 a day for everyone, at most 35 seconds 
 Read on 25 December 2026 in Google's [terms](https://ai.google.dev/gemini-api/terms) and [prices](https://ai.google.dev/gemini-api/docs/pricing):
 
 - Google may use the messages to improve its products, and people there may read them. So no real patient details.
-- An app that people in the European Economic Area, Switzerland or the United Kingdom can open needs the paid plan. On a public link, `app/region.py` gives visitors from there the prepared answers, and no request goes to Google. Set `COUNTRY_HEADER` to the header in which the host writes the visitor's country, for example `cloudfront-viewer-country`. With `GEMINI_PAID_PLAN=yes` everyone gets the AI.
+- An app that people in the European Economic Area, Switzerland or the United Kingdom can open needs the paid plan. On a public link, `app/region.py` gives visitors from there the prepared answers, and no request goes to Google. The country comes from CloudFront (`COUNTRY_HEADER`), or the app looks up the visitor's internet address (`CHECK_ADDRESS=yes`). An unknown country counts as a no. With `GEMINI_PAID_PLAN=yes` everyone gets the AI.
 - Gemini may not be used in clinical practice or for medical advice. For a real clinic, check the terms again and choose the AI together with them.
 
 ## Folders
@@ -118,13 +118,16 @@ python -m tests.ask_all_questions
 
 ## Put it online
 
-One AWS Lambda function behind CloudFront, and a free Postgres at Neon. It should stay inside the free limits of a small demo.
+One AWS Lambda function with its own public address, and a free Postgres at Neon. It should stay inside the free limits of a small demo.
 
-1. `python deploy/build.py` makes `deploy/half-past-dental.zip`.
-2. Upload this file to AWS CloudShell and run `unzip -o half-past-dental.zip && bash half-past-dental/deploy.sh`.
-3. Paste the Neon address and the Gemini key when the script asks. It prints the public link.
+1. `python deploy/build.py` packs everything. You need Node.js and [uv](https://docs.astral.sh/uv/).
+2. **On the AWS website:** upload `deploy/upload/app.zip` to an S3 bucket. Then create a CloudFormation stack from `deploy/upload/template.yaml`.
+   **Or in AWS CloudShell:** upload `deploy/half-past-dental.zip` and run `unzip -o half-past-dental.zip && bash half-past-dental/deploy.sh`.
+3. The public link is in the outputs of the stack.
 
-`remove.sh` takes everything offline again. CloudFront tells the app the country of each visitor. A secret key between CloudFront and the app makes sure that nobody goes around it. At most 400 new visitors a day get a copy of the calendar.
+CloudFront is optional, because AWS first has to verify new accounts for it. With `UseCloudFront=yes` it stands in front of the app, and a secret key makes sure that nobody goes around it. At most 400 new visitors a day get a copy of the calendar.
+
+`app/free_ai_networks.bin` is made from the IP to Country Lite list by [DB-IP](https://db-ip.com). A new list appears every month: `python deploy/make_networks.py <list>`.
 
 To run the tests on Postgres, set `TEST_DATABASE_URL` to an **empty** test database. The tests delete its tables.
 
@@ -155,6 +158,7 @@ Checked on 25 December 2026. Everything here may be used in paid client work.
 | Familjen Grotesk (font). Caprasimo and Figtree in earlier versions | SIL Open Font License | Free for commercial use. The font files may not be sold on their own |
 | Phosphor Icons 2.1.1 (icons) | MIT | Free for commercial use. The licence text is in `web/LICENSE-phosphor-icons.txt` and must stay with the icons |
 | FastAPI, Uvicorn, SQLAlchemy, tzdata, google-genai, python-dotenv (server) | MIT, BSD, MIT, Apache 2.0, Apache 2.0, BSD | Free for commercial use |
+| IP to Country Lite by DB-IP (December 2026) | CC BY 4.0 | Free for commercial use. The page must show a link to DB-IP |
 | Mangum, psycopg (online) | MIT, LGPL 3.0 | Free for commercial use. Changes to psycopg itself would have to stay open |
 | Drawings, 3D tooth, motion, music | Made for this project | No stock pictures and no outside code library in the page |
 

@@ -2,16 +2,23 @@ AWSTemplateFormatVersion: "2010-09-09"
 Description: Half Past Dental, a demo of an AI receptionist. One Lambda function behind CloudFront.
 
 Parameters:
-  CodeBucket: {Type: String}
-  CodeKey: {Type: String}
-  DatabaseUrl: {Type: String, NoEcho: true, MinLength: 20}
-  GeminiKey: {Type: String, NoEcho: true, Default: ""}
-  DoorKey: {Type: String, NoEcho: true, MinLength: 24}
-  PaidPlan: {Type: String, Default: "no", AllowedValues: ["yes", "no"]}
-  AlertEmail: {Type: String, Default: ""}
+  DatabaseUrl: {Type: String, NoEcho: true, MinLength: 20, Description: The address from Neon. It starts with postgresql}
+  GeminiKey: {Type: String, NoEcho: true, Default: "", Description: Your free key from Google AI Studio}
+  AlertEmail: {Type: String, Default: "", Description: AWS writes to this address when the costs reach 50 cents}
+  CodeBucket: {Type: String, Description: The S3 bucket with app.zip}
+  CodeKey: {Type: String, Default: app.zip}
+  PaidPlan: {Type: String, Default: "no", AllowedValues: ["yes", "no"], Description: Is the Gemini key on the paid plan?}
+  UseCloudFront: {Type: String, Default: "no", AllowedValues: ["yes", "no"], Description: Needs an AWS account that is verified for CloudFront}
+  DoorKey: {Type: String, NoEcho: true, Default: "", Description: Only with CloudFront. 30 random letters and numbers}
 
 Conditions:
   HasEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+  HasFrontDoor: !Equals [!Ref UseCloudFront, "yes"]
+
+Rules:
+  FrontDoorNeedsAKey:
+    RuleCondition: !Equals [!Ref UseCloudFront, "yes"]
+    Assertions: [{Assert: !Not [!Equals [!Ref DoorKey, ""]], AssertDescription: CloudFront needs a DoorKey}]
 
 Resources:
   Role:
@@ -30,15 +37,16 @@ Resources:
       Handler: handler.handler
       Code: {S3Bucket: !Ref CodeBucket, S3Key: !Ref CodeKey}
       Role: !GetAtt Role.Arn
-      MemorySize: 1024
+      MemorySize: 512 # new AWS accounts allow no more
       Timeout: 45
       Environment:
         Variables:
           DATABASE_URL: !Ref DatabaseUrl
           GEMINI_API_KEY: !Ref GeminiKey
           GEMINI_PAID_PLAN: !Ref PaidPlan
-          COUNTRY_HEADER: cloudfront-viewer-country
-          DOOR_KEY: !Ref DoorKey
+          CHECK_ADDRESS: !If [HasFrontDoor, "no", "yes"]
+          COUNTRY_HEADER: !If [HasFrontDoor, cloudfront-viewer-country, !Ref "AWS::NoValue"]
+          DOOR_KEY: !If [HasFrontDoor, !Ref DoorKey, !Ref "AWS::NoValue"]
 
   Logs:
     Type: AWS::Logs::LogGroup
@@ -48,7 +56,7 @@ Resources:
     Type: AWS::Lambda::Url
     Properties: {TargetFunctionArn: !Ref App, AuthType: NONE}
 
-  # The address is open, but the app answers only when the front door sends the door key.
+  # Anyone may use this address. With CloudFront the app answers only when the front door sends the door key.
   MayUseAddress:
     Type: AWS::Lambda::Permission
     Properties: {FunctionName: !Ref App, Principal: "*", Action: "lambda:InvokeFunctionUrl", FunctionUrlAuthType: NONE}
@@ -58,6 +66,7 @@ Resources:
 
   WhatTheAppSees:
     Type: AWS::CloudFront::OriginRequestPolicy
+    Condition: HasFrontDoor
     Properties:
       OriginRequestPolicyConfig:
         Name: !Sub "${AWS::StackName}-api"
@@ -67,6 +76,7 @@ Resources:
 
   FrontDoor:
     Type: AWS::CloudFront::Distribution
+    Condition: HasFrontDoor
     Properties:
       DistributionConfig:
         Enabled: true
@@ -104,4 +114,4 @@ Resources:
           Subscribers: [{SubscriptionType: EMAIL, Address: !Ref AlertEmail}]
 
 Outputs:
-  PublicLink: {Value: !Sub "https://${FrontDoor.DomainName}"}
+  PublicLink: {Value: !If [HasFrontDoor, !Sub "https://${FrontDoor.DomainName}", !GetAtt Address.FunctionUrl]}

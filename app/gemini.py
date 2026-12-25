@@ -4,6 +4,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
+from functools import cached_property
 
 log = logging.getLogger(__name__)
 
@@ -33,13 +34,17 @@ UseTool = Callable[[str, dict], dict | Done]
 
 class Gemini:
     def __init__(self, key: str, models: list[str], address: str | None = None):
+        self._key, self._models, self._address = key, models, address
+
+    @cached_property
+    def _client(self):
+        """Made for the first question. The library is big, and the page should not wait for it."""
         from google import genai
         from google.genai import types
 
         # The free plan counts every try. The library always tries twice, but only for the codes listed here.
         careful = types.HttpRetryOptions(attempts=1, http_status_codes=[408], initial_delay=0.2)
-        self._client = genai.Client(api_key=key, http_options=types.HttpOptions(base_url=address, retry_options=careful))
-        self._models = models
+        return genai.Client(api_key=self._key, http_options=types.HttpOptions(base_url=self._address, retry_options=careful))
 
     def converse(self, instructions: str, text: str, tools: list[dict], use: UseTool) -> Done:
         until = time.monotonic() + PATIENCE

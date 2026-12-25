@@ -183,11 +183,19 @@ def test_without_a_key_the_page_knows(server):
     ("", False, False), ("XX", False, False), ("DE", True, True)])
 def test_the_free_plan_stays_out_of_europe(database, clock, ai, country, paid, answers):
     ai.script = [ANSWER]
-    app = create_app(database, clock, ai, "x-country", paid)
+    app = create_app(database, clock, ai, country_header="x-country", paid_plan=paid)
     client = TestClient(app, headers={"x-country": country})
     assert client.get("/api/calendar").json()["ai"] is answers
     assert ask(client, "Hello").status_code == (200 if answers else 503)
     assert bool(ai.told) is answers
+
+
+@pytest.mark.parametrize(("address", "answers"), [
+    ("8.8.8.8", True), ("39.32.0.1", True), ("::ffff:8.8.8.8", True), ("212.58.244.1", False),
+    ("2a00:1450:4001:800::1", False), ("10.0.0.1", False), ("not an address", False)])
+def test_without_a_front_door_the_address_decides(database, clock, ai, address, answers):
+    client = TestClient(create_app(database, clock, ai, check_address=True), client=(address, 1234))
+    assert client.get("/api/calendar").json()["ai"] is answers
 
 
 def test_the_chat_has_limits(patient, ai, monkeypatch):

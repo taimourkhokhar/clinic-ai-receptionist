@@ -22,7 +22,8 @@ if [ -n "$DATABASE" ]; then
 elif ! exists; then echo "The first time needs a database address."; exit 1; fi
 [ -n "$GEMINI" ] && settings+=("GeminiKey=$GEMINI")
 [ -n "$EMAIL" ] && settings+=("AlertEmail=$EMAIL")
-exists || settings+=("DoorKey=$(openssl rand -hex 24)")
+# After AWS has verified the account for CloudFront: CLOUDFRONT=yes bash deploy.sh
+[ "${CLOUDFRONT:-}" = yes ] && settings+=("UseCloudFront=yes" "DoorKey=$(openssl rand -hex 24)")
 
 aws s3api head-bucket --bucket "$BUCKET" 2>/dev/null || aws s3 mb "s3://$BUCKET" --region "$REGION"
 aws s3 cp app.zip "s3://$BUCKET/$KEY" --region "$REGION" --only-show-errors
@@ -32,7 +33,7 @@ aws cloudformation deploy --stack-name "$STACK" --region "$REGION" --template-fi
 LINK=$(aws cloudformation describe-stacks --stack-name "$STACK" --region "$REGION" --query "Stacks[0].Outputs[0].OutputValue" --output text)
 echo "Checking the link..."
 for _ in 1 2 3 4 5 6; do
-  CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 40 "$LINK/api/calendar" || true)
+  CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 40 "${LINK%/}/api/calendar" || true)
   [ "$CODE" = 200 ] && break; sleep 10
 done
 if [ "$CODE" = 200 ]; then echo; echo "Your app is online: $LINK"; else echo "The link answers with $CODE. Copy this whole text to Claude. It has no secrets in it."; aws logs tail "/aws/lambda/$(aws cloudformation describe-stack-resource --stack-name "$STACK" --region "$REGION" --logical-resource-id App --query StackResourceDetail.PhysicalResourceId --output text)" --region "$REGION" --since 10m 2>/dev/null | sed -E 's#(postgres(ql)?://)[^ @]*@#\1***@#g' | tail -20; fi

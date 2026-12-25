@@ -16,10 +16,15 @@ const OFFLINE = "I can't reach the clinic's calendar right now. Please try again
 async function ask(path, body, patience = 20000) {
   let answer;
   try {
-    answer = await fetch(`/api/${path}`, {
-      signal: AbortSignal.timeout(patience),
-      ...(body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-    });
+    // A busy host says 429 without a word of ours, before the app has seen the request. Then it is safe to ask again.
+    for (let i = 0; i < 4; i += 1) {
+      answer = await fetch(`/api/${path}`, {
+        signal: AbortSignal.timeout(patience),
+        ...(body && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+      });
+      if (answer.status !== 429 || (await answer.clone().json().catch(() => ({}))).reason) break;
+      await new Promise((done) => { setTimeout(done, 600 * (i + 1)); });
+    }
   } catch { throw new Refused("offline", OFFLINE); }
   if (answer.status === 204) return null;
   const said = await answer.json().catch(() => ({}));

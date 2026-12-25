@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 from . import bookings, chat, rules
 from .bookings import Refused
 from .gemini import Gemini
-from .region import ai_may_answer
+from .region import address_is_fine, country_is_fine
 from .tables import Visit, Visitor, connect
 
 ROOT = Path(__file__).parent.parent
@@ -81,8 +81,8 @@ def show(visit: Visit, private: bool = False) -> dict:
 
 
 def create_app(database_url: str, now: Callable[[], datetime] = lambda: datetime.now(UTC),
-               ai: chat.Ai | None = None, country_header: str | None = None, paid_plan: bool = False,
-               door_key: str | None = None) -> FastAPI:
+               ai: chat.Ai | None = None, country_header: str | None = None, check_address: bool = False,
+               paid_plan: bool = False, door_key: str | None = None) -> FastAPI:
     app = FastAPI(title="Half Past Dental")
     engine = connect(database_url)
 
@@ -101,7 +101,12 @@ def create_app(database_url: str, now: Callable[[], datetime] = lambda: datetime
     Known = Annotated[Visitor, Depends(known_visitor)]
 
     def ai_for(request: Request) -> chat.Ai | None:
-        return ai if ai_may_answer(request.headers, country_header, paid_plan) else None
+        """On a laptop nobody else can visit, so nothing is checked there."""
+        if country_header:
+            fine = country_is_fine(request.headers.get(country_header, ""))
+        else:
+            fine = not check_address or address_is_fine(request.client and request.client.host)
+        return ai if paid_plan or fine else None
 
     @app.exception_handler(Refused)
     def refused(_: Request, error: Refused) -> JSONResponse:
@@ -114,7 +119,9 @@ def create_app(database_url: str, now: Callable[[], datetime] = lambda: datetime
         if door_key and not secrets.compare_digest(request.headers.get("x-door-key", ""), door_key):
             return JSONResponse({"reason": "door", "message": "Please use the public address."}, 403)
         response = await call_next(request)
-        response.headers["Cache-Control"] = "no-store" if request.url.path.startswith("/api/") else "no-cache"
+        path = request.url.path
+        response.headers["Cache-Control"] = "no-store" if path.startswith("/api/") else \
+            "public, max-age=604800" if path.endswith(".webp") else "no-cache"
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
@@ -175,5 +182,6 @@ def _default_ai() -> Gemini | None:
 logging.basicConfig(level=logging.WARNING)
 load_dotenv(ROOT / ".env")
 app = create_app(os.environ.get("DATABASE_URL") or _default_database(), ai=_default_ai(),
-                 country_header=os.environ.get("COUNTRY_HEADER"), paid_plan=os.environ.get("GEMINI_PAID_PLAN") == "yes",
+                 country_header=os.environ.get("COUNTRY_HEADER"), check_address=os.environ.get("CHECK_ADDRESS") == "yes",
+                 paid_plan=os.environ.get("GEMINI_PAID_PLAN") == "yes",
                  door_key=os.environ.get("DOOR_KEY"))
