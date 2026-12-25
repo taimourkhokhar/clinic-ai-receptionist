@@ -4,6 +4,8 @@
 
 A demo project: an AI receptionist for a small dental clinic. It answers from the clinic's own documents, books real free times and passes difficult questions to a person.
 
+**[Try the live demo](https://syzyutmf4hs6w7trkueu4itdwi0zcuxp.lambda-url.us-east-1.on.aws/)**
+
 **Half Past Dental is an invented clinic.** The patients, dentists, prices and bookings are invented too.
 
 ## Status
@@ -11,9 +13,9 @@ A demo project: an AI receptionist for a small dental clinic. It answers from th
 | Part | State |
 |---|---|
 | Design | Done. One page holds everything |
-| Bookings: free times, book, move, cancel | Done. Saved in a database, runs on a laptop |
+| Bookings: free times, book, move, cancel | Done. Saved in a database |
 | AI chat | Works with Google Gemini on the free plan. An answer usually takes 3 to 6 seconds. Without a key the page uses prepared answers |
-| Online | The AWS package is ready in `deploy/`. Tested here on a real Postgres and with sample AWS requests, not on AWS itself |
+| Online | Yes, on AWS Lambda with a Postgres at Neon. Visitors from Europe and the UK see prepared answers in the chat |
 
 ## The idea
 
