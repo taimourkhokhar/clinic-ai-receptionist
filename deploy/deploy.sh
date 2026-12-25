@@ -36,4 +36,4 @@ for _ in 1 2 3 4 5 6; do
   CODE=$(curl -s -o /dev/null -w "%{http_code}" --max-time 40 "${LINK%/}/api/calendar" || true)
   [ "$CODE" = 200 ] && break; sleep 10
 done
-if [ "$CODE" = 200 ]; then echo; echo "Your app is online: $LINK"; else echo "The link answers with $CODE. Copy this whole text to Claude. It has no secrets in it."; aws logs tail "/aws/lambda/$(aws cloudformation describe-stack-resource --stack-name "$STACK" --region "$REGION" --logical-resource-id App --query StackResourceDetail.PhysicalResourceId --output text)" --region "$REGION" --since 10m 2>/dev/null | sed -E 's#(postgres(ql)?://)[^ @]*@#\1***@#g' | tail -20; fi
+if [ "$CODE" = 200 ]; then echo; echo "Your app is online: $LINK"; else echo "The link answers with $CODE. The log below shows why. It has no secrets in it."; aws logs tail "/aws/lambda/$(aws cloudformation describe-stack-resource --stack-name "$STACK" --region "$REGION" --logical-resource-id App --query StackResourceDetail.PhysicalResourceId --output text)" --region "$REGION" --since 10m 2>/dev/null | sed -E 's#(postgres(ql)?://)[^ @]*@#\1***@#g' | tail -20; fi
