@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Half Past Dental</title>
+<meta name="description" content="Demo project: an AI receptionist for an invented dental clinic.">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:ital,wght@0,400..700;1,400..700&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body data-part="time">
+<div class="air" aria-hidden="true"><i class="rose"></i><i class="blue"></i><i class="gold"></i></div>
+
+<nav class="glass bar" aria-label="Main">
+  <a class="brand" href="#time"><span class="sign"></span><b>Half Past Dental</b></a>
+  <div class="tabs"><span class="cursor"></span></div>
+</nav>
+
+<main>
+<section id="time" class="part">
+  <p class="brand top-brand"><span class="sign"></span><b>Half Past Dental</b></p>
+  <div class="read" aria-live="polite"><p class="kicker" id="kicker"></p><h1 id="headline"></h1><p class="detail" id="detail"></p>
+    <div class="row"><button class="go" id="take"></button><a class="quiet" href="#ask" id="to-ask"></a></div></div>
+  <div class="glass panel" id="dock">
+    <div class="kinds" role="group" aria-label="Kind of visit"></div>
+    <div class="days" role="group" aria-label="Day"></div>
+  </div>
+  <div class="jaw"><div class="lamp" id="lamp"></div><div class="arch" id="arch"><div class="hero" aria-hidden="true"><div class="sculpture" id="sculpture"></div></div></div>
+    <form class="glass sheet" id="sheet" hidden novalidate>
+      <button type="button" class="round" id="sheet-close" aria-label="Close"></button>
+      <p class="kicker">Almost yours</p><h2 id="sheet-what"></h2>
+      <label>First name<input name="name" autocomplete="off" maxlength="40"></label>
+      <label>Phone number<input name="phone" inputmode="tel" autocomplete="off" maxlength="20"></label>
+      <p class="wrong" role="alert"></p>
+      <div class="row"><button class="go" id="confirm"></button><button type="button" class="soft" id="demo">Use demo details</button></div>
+      <p class="tiny">This is a demo. Please don't enter real personal or health details.</p>
+      <div class="stamp" aria-live="polite"></div>
+    </form></div>
+</section>
+
+<section id="visits" class="part">
+  <header><h2>Try it on the tooth first</h2><p>Pick a visit and see what it does. Then take a time.</p></header>
+  <div class="stagebox"><div class="turner" id="turner">
+      <i class="layer healthy"></i><i class="layer hole"></i><i class="layer stained"></i><i class="lens-back"></i><i class="layer xray"></i><i class="lens"></i><i class="heal"></i><div class="foam"></div><div class="glints"></div></div>
+    <div class="control glass" id="control"></div></div>
+  <div class="menu glass" id="menu" role="tablist" aria-label="Visits"></div>
+</section>
+
+<section id="first" class="journey">
+  <div class="stay">
+    <div class="tell"><header><h2>Your first visit</h2><p>Say it starts at nine. Scroll, and the clock moves.</p></header>
+      <b class="big-time" aria-hidden="true">8:50</b><ol class="moments"></ol><button type="button" class="go" id="first-go"></button></div>
+    <div class="clockwork" aria-hidden="true"><i class="beam-light"></i><svg class="dial" viewBox="-270 -270 540 540"></svg>
+      <div class="visitor"><i class="look"></i><i class="look xray-view"></i><i class="film"></i></div>
+      <div class="glass form-card"></div><div class="receipt"></div></div>
+  </div>
+</section>
+
+<section id="ask" class="part">
+  <header><h2>Ask the front desk</h2><p>The AI assistant reads the clinic's own papers. Hard questions go to Nadia.</p></header>
+  <div class="library" id="library" aria-hidden="true"><div class="fan"></div><div class="orb"><i></i><i></i><b></b></div><div class="beam"><i></i></div><div class="desk-plate glass"><span></span><div><b>Nadia</b><small>Front desk</small></div></div></div>
+  <div class="chat glass">
+    <div class="log" id="log" role="log" aria-live="polite"></div>
+    <form id="say"><label class="hide" for="words">Your question</label><input id="words" maxlength="500" autocomplete="off" placeholder="Write your question"><button class="send" aria-label="Send"></button></form>
+    <p class="tiny">Not for emergencies. If it is urgent, call your local emergency number.</p>
+  </div>
+</section>
+
+<section id="ticket" class="part">
+  <header><h2 id="ticket-title"></h2><p id="ticket-text"></p></header>
+  <div class="pass-place"><div class="pass" id="pass"></div><ol class="steps" id="steps"></ol></div>
+  <div class="board glass"><div class="board-top"><b>What the clinic sees</b><span id="board-day"></span></div>
+    <div class="arch" id="upper"><p class="owner"><b>Dr. Reyes</b><small></small></p></div><p class="middle" id="middle"></p><div class="arch" id="lower"><p class="owner"><b>Dr. Okafor</b><small></small></p></div></div>
+</section>
+
+<section id="find" class="part">
+  <header><h2 id="find-title"></h2><p id="find-text"></p></header>
+  <div class="glass hours"><div class="week" role="group" aria-label="Day"></div>
+    <div class="hour"><label for="hour" id="hour-says"></label><input id="hour" type="range" min="420" max="1260" step="10"><button type="button" class="soft" id="to-now">Now</button></div></div>
+  <ul class="facts"></ul>
+  <div class="street"></div>
+</section>
+</main>
+<footer><p>30 Quarter Street, Rivertown. 312-555-0130</p><p>Demo project. Half Past Dental is an invented clinic. Your bookings are saved in a private copy for one day. Nadia and the dentists are not real people.</p></footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Studio</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400..700&display=block">
+<style>
+*{box-sizing:border-box;margin:0}body{width:1440px;height:810px;overflow:hidden;background:#16030b;color:#fff4ea;font:600 20px "Familjen Grotesk",sans-serif}
+.room{position:absolute;inset:0;background:radial-gradient(900px circle at 82% 8%,#b8364f,#8d213a66 50%,#0000 75%),radial-gradient(800px circle at 8% 100%,#3042c899,#0000 70%),linear-gradient(160deg,#4d0f25,#2a0716 55%,#16030b)}
+.caption{position:absolute;left:112px;top:30px;height:66px;display:flex;align-items:center;font-weight:700;font-size:47px;letter-spacing:-.025em;white-space:nowrap}
+.tag{position:absolute;right:112px;top:46px;padding:7px 16px;border:1px solid #ffffff45;border-radius:20px;background:#ffffff1c;font-size:19px}
+.window{position:absolute;left:112px;top:112px;width:1216px;height:684px;border-radius:26px;overflow:hidden;box-shadow:0 0 0 1px #ffffff40,0 40px 90px #08000599}
+.camera{position:absolute;left:0;top:0;width:1440px;height:810px;transform-origin:0 0;transform:scale(.8445)}
+iframe{position:absolute;inset:0;width:1440px;height:810px;border:0}
+.pointer{position:absolute;left:0;top:0;width:40px;height:40px;filter:drop-shadow(0 4px 7px #0009)}.pointer svg{width:40px;height:40px}
+.press{position:absolute;left:-22px;top:-22px;width:56px;height:56px;border-radius:50%;border:4px solid #fff;opacity:0}
+.card{position:absolute;inset:0;display:grid;grid-template-columns:1fr 500px;align-items:center;padding:0 60px 0 112px;background:radial-gradient(760px circle at 79% 52%,#d8485a,#93233f80 52%,#0000 76%),radial-gradient(800px circle at 0 100%,#3042c88c,#0000 70%),linear-gradient(160deg,#4d0f25,#2a0716 55%,#16030b)}
+.card h1{font-size:92px;line-height:1;letter-spacing:-.035em}.card h1 span{display:block}.card p{margin-top:30px;font-size:29px;color:#f4c0b2;font-weight:500}
+.sculpture{width:468px;aspect-ratio:3/4;background:url(/tooth.webp) 0 0/800% 400%}
+[hidden]{display:none!important}
+</style></head><body>
+<div class="room"></div><div class="caption"></div><div class="tag">Demo project</div>
+<div class="window"><div class="camera"><iframe id="app"></iframe><div class="pointer"><i class="press"></i><svg viewBox="0 0 24 24"><path d="M4 2.5 20 12.200l-7.200 1.500L9.300 20.5Z" fill="#fff" stroke="#2a0716" stroke-width="1.600" stroke-linejoin="round"/></svg></div></div></div>
+<div class="card" id="opening"><div><h1><span>An AI receptionist</span><span>for a dental clinic</span></h1><p>Demo project. The clinic is invented.</p></div><div class="sculpture"></div></div>
+<div class="card" id="ending" hidden><div><h1><span>Answers.</span><span>Books.</span><span>Knows when to</span><span>call a person.</span></h1><p>Demo project with an invented clinic</p></div><div class="sculpture"></div></div>
+<script type="module" src="studio.js"></script></body></html>

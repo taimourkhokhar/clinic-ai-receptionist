@@ -1,0 +1,25 @@
+# Keys and private data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+data/
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+
+# Made by scripts
+film/
+video/shots/
+deploy/half-past-dental.zip
+art/*.webp
+
+# Only on my laptop: old drafts and sales material
+design-preview/
+design-directions/
+design-river/
+design-glow/
+upwork/

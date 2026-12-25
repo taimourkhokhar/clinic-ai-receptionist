@@ -1,0 +1,60 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Encoder</title>
+<script type="module">
+// Turns the pictures into an MP4 with Chrome's own H.264 encoder. The small box writer below follows ISO 14496-12 and -15.
+const { files, fps, width, height, bitrate, sound } = await (await fetch("/plan")).json();
+const u32 = (v) => [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255], u16 = (v) => [(v >>> 8) & 255, v & 255], text = (s) => [...s].map((c) => c.charCodeAt(0));
+const box = (name, ...parts) => { const body = parts.flat(); return [...u32(body.length + 8), ...text(name), ...body]; };
+const full = (name, flags, ...parts) => box(name, u32(flags), ...parts), zeros = (n) => Array(n).fill(0);
+const MATRIX = [0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x40000000].flatMap(u32);
+const samples = []; let config, failure;
+const encoder = new VideoEncoder({ output(chunk, meta) { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); samples.push({ data, key: chunk.type === "key" }); config ??= meta?.decoderConfig?.description && new Uint8Array(meta.decoderConfig.description); }, error(e) { failure = e; } });
+const settings = { width, height, framerate: fps, bitrate, bitrateMode: "variable", latencyMode: "quality", avc: { format: "avc" } };
+let chosen; for (const codec of ["avc1.640028", "avc1.4d0028", "avc1.42e028"]) for (const hardwareAcceleration of ["prefer-software", "no-preference"]) if (!chosen && (await VideoEncoder.isConfigSupported({ ...settings, codec, hardwareAcceleration })).supported) chosen = { ...settings, codec, hardwareAcceleration };
+encoder.configure(chosen);
+for (let i = 0; i < files.length; i += 1) {
+  const picture = await createImageBitmap(await (await fetch(`/pictures/${files[i]}`)).blob()), frame = new VideoFrame(picture, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) });
+  encoder.encode(frame, { keyFrame: i % (fps * 2) === 0 }); frame.close(); picture.close();
+  while (encoder.encodeQueueSize > 6) await new Promise((done) => setTimeout(done, 4));
+  if (failure) throw failure; if (i % 100 === 0) document.title = `${i}/${files.length}`;
+}
+await encoder.flush();
+
+// The sound, as AAC
+const SOUND = 48000, notes = []; let voice;
+if (sound) {
+  const music = await new OfflineAudioContext(2, 1, SOUND).decodeAudioData(await (await fetch("/sound")).arrayBuffer());
+  const speaker = new AudioEncoder({ output(chunk, meta) { const data = new Uint8Array(chunk.byteLength); chunk.copyTo(data); notes.push({ data, key: true }); voice ??= meta?.decoderConfig?.description && new Uint8Array(meta.decoderConfig.description); }, error(e) { failure = e; } });
+  speaker.configure({ codec: "mp4a.40.2", sampleRate: SOUND, numberOfChannels: 2, bitrate: 160000 });
+  const total = Math.min(music.length, Math.round((files.length / fps) * SOUND));
+  for (let at = 0; at < total; at += SOUND) { const many = Math.min(SOUND, total - at), data = new Float32Array(many * 2); data.set(music.getChannelData(0).subarray(at, at + many)); data.set(music.getChannelData(1).subarray(at, at + many), many); speaker.encode(new AudioData({ format: "f32-planar", sampleRate: SOUND, numberOfFrames: many, numberOfChannels: 2, timestamp: Math.round((at * 1e6) / SOUND), data })); }
+  await speaker.flush(); if (failure) throw failure;
+}
+
+// One second of pictures, one second of sound, and so on, so the film can start before it is fully loaded.
+const tracks = [{ samples, scale: 1000 * fps, step: 1000 }, ...(sound ? [{ samples: notes, scale: SOUND, step: 1024 }] : [])], order = [];
+for (const track of tracks) { track.chunks = []; track.next = 0; }
+for (let second = 1; tracks.some((track) => track.next < track.samples.length); second += 1) for (const track of tracks) {
+  const from = track.next; while (track.next < track.samples.length && track.next * track.step < second * track.scale) track.next += 1;
+  if (track.next > from) { const chunk = { list: track.samples.slice(from, track.next) }; track.chunks.push(chunk); order.push(chunk); }
+}
+const bytes = (list) => list.reduce((sum, s) => sum + s.data.length, 0), size = order.reduce((sum, chunk) => sum + bytes(chunk.list), 0), ms = Math.round((samples.length * 1000) / fps);
+const ftyp = box("ftyp", text("isom"), u32(512), text("isomiso2avc1mp41"));
+const lead = (number, isSound) => full("tkhd", 3, u32(0), u32(0), u32(number), u32(0), u32(ms), zeros(8), u16(0), u16(0), u16(isSound ? 0x100 : 0), u16(0), MATRIX, u32(isSound ? 0 : width << 16), u32(isSound ? 0 : height << 16));
+const table = ({ samples: list, step, chunks }, kind, keys) => { const runs = []; chunks.forEach((chunk, i) => { if (runs.at(-1)?.many !== chunk.list.length) runs.push({ first: i + 1, many: chunk.list.length }); });
+  return box("stbl", full("stsd", 0, u32(1), kind), full("stts", 0, u32(1), u32(list.length), u32(step)), ...(keys ? [full("stss", 0, u32(list.filter((s) => s.key).length), list.flatMap((s, i) => (s.key ? u32(i + 1) : [])))] : []),
+    full("stsc", 0, u32(runs.length), runs.flatMap((r) => [...u32(r.first), ...u32(r.many), ...u32(1)])), full("stsz", 0, u32(0), u32(list.length), list.flatMap((s) => u32(s.data.length))), full("stco", 0, u32(chunks.length), chunks.flatMap((c) => u32(c.at ?? 0)))); };
+const media = (track, handler, name, head, inner) => box("mdia", full("mdhd", 0, u32(0), u32(0), u32(track.scale), u32(track.samples.length * track.step), u16(0x55c4), u16(0)), full("hdlr", 0, u32(0), text(handler), zeros(12), text(name), [0]), box("minf", head, box("dinf", full("dref", 0, u32(1), full("url ", 1))), inner));
+const picture = () => box("avc1", zeros(6), u16(1), zeros(16), u16(width), u16(height), u32(0x480000), u32(0x480000), u32(0), u16(1), zeros(32), u16(24), u16(0xffff), box("avcC", [...config]), box("colr", text("nclx"), u16(1), u16(1), u16(1), [0]));
+const speech = () => { const part = (tag, ...body) => { const all = body.flat(); return [tag, all.length, ...all]; }; return box("mp4a", zeros(6), u16(1), zeros(8), u16(2), u16(16), zeros(4), u32(SOUND * 65536), full("esds", 0, part(3, u16(2), [0], part(4, [0x40, 0x15, 0, 0, 0], u32(160000), u32(160000), part(5, [...voice])), part(6, [2])))); };
+const moov = () => box("moov", full("mvhd", 0, u32(0), u32(0), u32(1000), u32(ms), u32(0x10000), u16(0x100), zeros(10), MATRIX, zeros(24), u32(tracks.length + 1)),
+  box("trak", lead(1, false), media(tracks[0], "vide", "Video", full("vmhd", 1, zeros(8)), table(tracks[0], picture(), true))),
+  ...(sound ? [box("trak", lead(2, true), media(tracks[1], "soun", "Sound", full("smhd", 0, zeros(4)), table(tracks[1], speech(), false)))] : []));
+let at = ftyp.length + moov().length + 8; for (const chunk of order) { chunk.at = at; at += bytes(chunk.list); }
+const movie = new Blob([new Uint8Array([...ftyp, ...moov(), ...u32(size + 8), ...text("mdat")]), ...order.flatMap((chunk) => chunk.list.map((s) => s.data))], { type: "video/mp4" });
+await fetch("/movie", { method: "POST", body: movie });
+const video = document.createElement("video"); video.muted = true; video.src = URL.createObjectURL(movie);
+await new Promise((done, no) => { video.onloadeddata = done; video.onerror = () => no(new Error(video.error.message)); });
+video.currentTime = video.duration * 0.75; await new Promise((done) => { video.onseeked = done; });
+let heard = "no sound"; if (sound) { const back = await new OfflineAudioContext(2, 1, SOUND).decodeAudioData(await movie.arrayBuffer()), data = back.getChannelData(0); heard = `sound ${back.duration.toFixed(2)} s, loudest ${data.reduce((top, v) => Math.max(top, Math.abs(v)), 0).toFixed(2)}`; }
+window.result = `${chosen.codec} ${video.videoWidth}x${video.videoHeight}, ${video.duration.toFixed(2)} s, ${samples.length} pictures, ${heard}, ${(movie.size / 1e6).toFixed(1)} MB, plays`;
+</script>
